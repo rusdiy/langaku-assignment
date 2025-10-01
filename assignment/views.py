@@ -36,3 +36,19 @@ class UserViewSet(viewsets.ViewSet):
             return Response(
                 {"error": "User not authenticated"}, status=status.HTTP_401_UNAUTHORIZED
             )
+
+
+class LearningRecordViewSet(viewsets.ViewSet):
+    """Stubbed viewset for learning record APIs while implementing MVP."""
+
+    def list(self, request):
+        return Response(
+            {"detail": "Listing learning records not implemented yet."},
+            status=status.HTTP_501_NOT_IMPLEMENTED,
+        )
+
+    def create(self, request):
+        return Response(
+            {"detail": "Creating learning records not implemented yet."},
+            status=status.HTTP_501_NOT_IMPLEMENTED,
+        )
