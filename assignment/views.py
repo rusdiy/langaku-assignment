@@ -1,7 +1,10 @@
+from django.core.management import call_command
 from rest_framework import status, viewsets
 from rest_framework.decorators import api_view, action
 from rest_framework.response import Response
-from django.core.management import call_command
+
+from assignment.models import LearningRecord
+from assignment.serializers import LearningRecordSerializer
 
 
 @api_view(["POST"])
@@ -39,7 +42,7 @@ class UserViewSet(viewsets.ViewSet):
 
 
 class LearningRecordViewSet(viewsets.ViewSet):
-    """Stubbed viewset for learning record APIs while implementing MVP."""
+    """Create learning records while honoring client-provided idempotency keys."""
 
     def list(self, request):
         return Response(
@@ -48,7 +51,33 @@ class LearningRecordViewSet(viewsets.ViewSet):
         )
 
     def create(self, request):
-        return Response(
-            {"detail": "Creating learning records not implemented yet."},
-            status=status.HTTP_501_NOT_IMPLEMENTED,
+        if not request.user.is_authenticated:
+            return Response(
+                {"detail": "Authentication required via X-User-NAME header."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        serializer = LearningRecordSerializer(
+            data=request.data, context={"request": request}
         )
+        serializer.is_valid(raise_exception=True)
+        validated = serializer.validated_data
+
+        existing = LearningRecord.objects.filter(
+            user=request.user,
+            source=validated.get("source"),
+            idempotency_key=validated.get("idempotency_key"),
+        ).first()
+        if existing:
+            response_serializer = LearningRecordSerializer(
+                existing, context={"request": request}
+            )
+            response = Response(response_serializer.data, status=status.HTTP_200_OK)
+            response["X-Idempotent-Replay"] = "true"
+            return response
+
+        record = serializer.save()
+        response_serializer = LearningRecordSerializer(
+            record, context={"request": request}
+        )
+        return Response(response_serializer.data, status=status.HTTP_201_CREATED)
