@@ -1,10 +1,15 @@
+from django.contrib.auth import get_user_model
 from django.core.management import call_command
+from django.shortcuts import get_object_or_404
 from rest_framework import status, viewsets
 from rest_framework.decorators import api_view, action
 from rest_framework.response import Response
 
 from assignment.models import LearningRecord
-from assignment.serializers import LearningRecordSerializer
+from assignment.serializers import LearningRecordSerializer, UserSummaryQuerySerializer
+from assignment.services.summaries import SummaryRequest, build_summary
+
+User = get_user_model()
 
 
 @api_view(["POST"])
@@ -39,6 +44,43 @@ class UserViewSet(viewsets.ViewSet):
             return Response(
                 {"error": "User not authenticated"}, status=status.HTTP_401_UNAUTHORIZED
             )
+
+    @action(detail=True, methods=["get"], url_path="summary")
+    def summary(self, request, pk=None):
+        """Return aggregated study summary and SMA buckets for the requested window."""
+        if not request.user.is_authenticated:
+            return Response(
+                {"detail": "Authentication required via X-User-NAME header."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        try:
+            user_id = int(pk) if pk is not None else request.user.id
+        except (TypeError, ValueError):
+            return Response({"detail": "Invalid user id"}, status=status.HTTP_400_BAD_REQUEST)
+
+        if user_id != request.user.id:
+            return Response(
+                {"detail": "You can only view your own summary."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        get_object_or_404(User, pk=user_id)
+
+        query_serializer = UserSummaryQuerySerializer(data=request.query_params)
+        query_serializer.is_valid(raise_exception=True)
+        params = query_serializer.validated_data
+
+        summary = build_summary(
+            SummaryRequest(
+                user_id=user_id,
+                start=params["start"],
+                end=params["end"],
+                granularity=params["granularity"],
+                sma_window=params.get("sma_window", 3),
+            )
+        )
+        return Response(summary, status=status.HTTP_200_OK)
 
 
 class LearningRecordViewSet(viewsets.ViewSet):

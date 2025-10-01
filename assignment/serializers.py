@@ -1,7 +1,9 @@
 from django.utils import timezone
+from datetime import timezone as dt_timezone
 from rest_framework import serializers
 
 from assignment.models import LearningRecord
+from assignment.services.utils import parse_iso8601
 
 
 class LearningRecordSerializer(serializers.ModelSerializer):
@@ -21,6 +23,17 @@ class LearningRecordSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = ["id", "user", "created_at", "updated_at"]
+
+    def validate_recorded_at(self, value):
+        if value is None:
+            return value
+        if isinstance(value, str):
+            value = parse_iso8601(value)
+        if timezone.is_naive(value):
+            value = timezone.make_aware(value, dt_timezone.utc)
+        else:
+            value = value.astimezone(dt_timezone.utc)
+        return value
 
     def validate_word_count(self, value: int) -> int:
         if value < 0:
@@ -47,3 +60,23 @@ class LearningRecordSerializer(serializers.ModelSerializer):
         user = self.context["request"].user
         validated_data["user"] = user
         return super().create(validated_data)
+
+
+class UserSummaryQuerySerializer(serializers.Serializer):
+    from_ = serializers.CharField(required=True, source="start")
+    to = serializers.CharField(required=True, source="end")
+    granularity = serializers.ChoiceField(choices=["hour", "day", "month"])
+    sma_window = serializers.IntegerField(required=False, min_value=1, max_value=168, default=3)
+
+    def validate_from_(self, value: str):
+        return parse_iso8601(value)
+
+    def validate_to(self, value: str):
+        return parse_iso8601(value)
+
+    def validate(self, attrs):
+        start = attrs["start"]
+        end = attrs["end"]
+        if end <= start:
+            raise serializers.ValidationError("'to' must be after 'from'")
+        return attrs
