@@ -22,7 +22,7 @@ from rest_framework.routers import DefaultRouter
 
 
 router = DefaultRouter()
-router.register(r"user", UserViewSet, basename="user")
+router.register(r"users", UserViewSet, basename="users")
 router.register(r"records", LearningRecordViewSet, basename="records")
 
 urlpatterns = [
