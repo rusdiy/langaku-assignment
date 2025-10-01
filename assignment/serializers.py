@@ -63,20 +63,28 @@ class LearningRecordSerializer(serializers.ModelSerializer):
 
 
 class UserSummaryQuerySerializer(serializers.Serializer):
-    from_ = serializers.CharField(required=True, source="start")
-    to = serializers.CharField(required=True, source="end")
+    start = serializers.CharField(required=True)
+    end = serializers.CharField(required=True)
     granularity = serializers.ChoiceField(choices=["hour", "day", "month"])
     sma_window = serializers.IntegerField(required=False, min_value=1, max_value=168, default=3)
 
-    def validate_from_(self, value: str):
+    def to_internal_value(self, data):
+        mutable = data.copy() if hasattr(data, "copy") else dict(data)
+        if "from" in data and "start" not in mutable:
+            mutable["start"] = data["from"]
+        if "to" in data and "end" not in mutable:
+            mutable["end"] = data["to"]
+        return super().to_internal_value(mutable)
+
+    def validate_start(self, value: str):
         return parse_iso8601(value)
 
-    def validate_to(self, value: str):
+    def validate_end(self, value: str):
         return parse_iso8601(value)
 
     def validate(self, attrs):
         start = attrs["start"]
         end = attrs["end"]
         if end <= start:
-            raise serializers.ValidationError("'to' must be after 'from'")
+            raise serializers.ValidationError({"non_field_errors": ["'to' must be after 'from'"]})
         return attrs
