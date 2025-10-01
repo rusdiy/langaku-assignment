@@ -11,7 +11,7 @@ User = get_user_model()
 class TestUserMeEndpoint:
     def setup_method(self):
         self.client = APIClient()
-        self.url = reverse("user-me")
+        self.url = reverse("users-me")
         self.test_username = "testuser"
         self.user = User.objects.create_user(username=self.test_username)
 
