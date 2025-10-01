@@ -1,12 +1,15 @@
 [project]
-name = "flashcard-scheduler"
+name = "daily-aggregator"
 version = "0.1.0"
-description = "Add your description here"
+description = "Daily Aggregator API for recording learning activity and serving SMA summaries"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "django>=5.2.4",
     "djangorestframework>=3.16.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "python-dateutil>=2.9,<3.0",
+    "tzdata>=2024.1",
 ]
 
 [dependency-groups]

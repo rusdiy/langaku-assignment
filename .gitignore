@@ -166,3 +166,7 @@ cython_debug/
 
 db.sqlite3
 .aider*
+
+# uv package manager artifacts
+.uv/
+.uv-cache/
