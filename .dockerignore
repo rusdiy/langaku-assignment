@@ -1,0 +1,27 @@
+# Python build artifacts
+__pycache__/
+*.py[cod]
+
+# Virtual environments and caches
+.venv/
+.uv-cache/
+
+# Editor / VCS / tooling
+.git/
+.gitignore
+.idea/
+.vscode/
+
+# Runtime data
+*.sqlite3
+postgres_data/
+.env
+.env.*
+
+# Docker leftovers
+Dockerfile
+Dockerfile.*
+
+# Misc
+*.log
+runserver.log
