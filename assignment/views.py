@@ -38,7 +38,10 @@ class UserViewSet(viewsets.ViewSet):
         """
         if request.user.is_authenticated:
             return Response(
-                {"username": request.user.username}, status=status.HTTP_200_OK
+                {
+                    "username": request.user.username,
+                    "id": request.user.id,
+                }, status=status.HTTP_200_OK
             )
         else:
             return Response(

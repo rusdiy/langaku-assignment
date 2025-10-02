@@ -20,7 +20,7 @@ class TestUserMeEndpoint:
         response = self.client.get(self.url, HTTP_X_USER_NAME=self.test_username)
 
         assert response.status_code == status.HTTP_200_OK
-        assert response.data == {"username": self.test_username}
+        assert response.data == {"username": self.test_username, "id": self.user.id}
 
     def test_me_endpoint_with_non_existent_user_header(self):
         """Test that non-existent user in header returns 401"""
